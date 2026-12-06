@@ -239,12 +239,17 @@ channels = audio.shape[1]
 st.subheader("Channel diagnostics")
 
 for i in range(channels):
-    channel_signal = audio[:, i]
+    ch = audio[:, i]
 
-    st.write(f"Channel {i + 1}")
-    st.write(f"RMS: {np.sqrt(np.mean(channel_signal ** 2)):.8f}")
-    st.write(f"Peak: {np.max(np.abs(channel_signal)):.8f}")
-    st.write(f"Non-zero samples: {np.count_nonzero(channel_signal):,}")
+    st.write(f"### Channel {i + 1}")
+    st.write({
+        "RMS": float(np.sqrt(np.mean(ch ** 2))),
+        "Peak": float(np.max(np.abs(ch))),
+        "Minimum": float(np.min(ch)),
+        "Maximum": float(np.max(ch)),
+        "Non-zero samples": int(np.count_nonzero(ch)),
+        "Total samples": len(ch)
+    })
 duration = len(audio) / sample_rate
 
 st.subheader("1. Recording information")
