@@ -1,4 +1,8 @@
 import io
+import subprocess
+import tempfile
+from pathlib import Path
+import imageio_ffmpeg
 import numpy as np
 import pandas as pd
 import soundfile as sf
@@ -11,10 +15,10 @@ st.set_page_config(page_title="Hydrophone Signal Analysis Workbench", layout="wi
 st.title("Hydrophone Signal Analysis Workbench")
 st.caption("A beginner-friendly tool for inspecting underwater audio recordings. It does not identify the source of a sound.")
 
-uploaded = st.file_uploader("Upload an audio recording", type=["wav", "flac", "aiff", "aif"])
+uploaded = st.file_uploader("Upload an audio recording", type=["wav", "flac", "aiff", "aif", "mp3"])
 
 if uploaded is None:
-    st.info("Upload a WAV, FLAC or AIFF recording to begin.")
+    st.info("Upload a WAV, FLAC, AIFF or MP3 recording to begin.")
     st.markdown("""
     **Current prototype**
     - Reads audio and reports its sample rate, duration and channel count.
@@ -27,7 +31,22 @@ if uploaded is None:
     st.stop()
 
 try:
-    audio, sample_rate = sf.read(io.BytesIO(uploaded.getvalue()), always_2d=True)
+    file_bytes = uploaded.getvalue()
+    suffix = Path(uploaded.name).suffix.lower()
+    if suffix == ".mp3":
+        with tempfile.TemporaryDirectory() as temp_dir:
+            input_path = Path(temp_dir) / "input.mp3"
+            output_path = Path(temp_dir) / "decoded.wav"
+            input_path.write_bytes(file_bytes)
+            ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+            subprocess.run(
+                [ffmpeg_exe, "-y", "-i", str(input_path), "-vn",
+                 "-acodec", "pcm_s16le", str(output_path)],
+                check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+            )
+            audio, sample_rate = sf.read(output_path, always_2d=True)
+    else:
+        audio, sample_rate = sf.read(io.BytesIO(file_bytes), always_2d=True)
 except Exception as exc:
     st.error(f"Could not read this audio file: {exc}")
     st.stop()
